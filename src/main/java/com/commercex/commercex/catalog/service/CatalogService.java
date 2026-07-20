@@ -2,13 +2,14 @@ package com.commercex.commercex.catalog.service;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,15 +39,19 @@ public class CatalogService {
 
     private final SellerRepository sellerRepository;
 
+    @Caching(evict ={
+        @CacheEvict(value = "productList",allEntries = true),
+        @CacheEvict(value = "productDetails",key="#result.productId")
+    })
     @Transactional
-    public SellerProductResponse listProduct(Long sellerId, ListProductRequest request) {
-        Seller seller = sellerRepository.findById(sellerId)
-                .orElseThrow(() -> new IllegalArgumentException("Seller not found with ID: " + sellerId));
+    public SellerProductResponse listProduct(String userEmail, ListProductRequest request) {
+        Seller seller = sellerRepository.findByUserEmail(userEmail)
+                .orElseThrow(() -> new IllegalArgumentException("Seller profile not found for user: " + userEmail));
 
         if (seller.getStatus() != SellerStatus.ACTIVE) {
             throw new IllegalArgumentException("Seller must be active to list products.");
         }
-        if (sellerProductRepository.findBySku(request.getSku()).isPresent()) {
+        if ((sellerProductRepository.findBySellerIdAndSku(seller.getId(), request.getSku()).isPresent())) {
             throw new IllegalArgumentException("SKU already exists: " + request.getSku());
         }
 
@@ -90,6 +95,7 @@ public class CatalogService {
                 .build();
     }
 
+    @Cacheable(value = "productDetails" , key= "#productId")
     @Transactional(readOnly = true)
     public ProductDetailResponse getProductDetails(Long productId) {
 
@@ -132,6 +138,7 @@ public class CatalogService {
 
     }
 
+    @Cacheable(value = "productList",key = "'page:' + #page + ':size:' + #size")
     @Transactional(readOnly = true)
     public Page<ProductListResponse> getAllProducts(int page, int size) {
         // Create page request (Note: Spring Data pages are 0-indexed!)

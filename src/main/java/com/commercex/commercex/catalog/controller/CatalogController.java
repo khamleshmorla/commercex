@@ -1,7 +1,10 @@
 package com.commercex.commercex.catalog.controller;
 
+import java.security.Principal;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,16 +19,19 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/v1/sellers")
+@RequestMapping("/api/v1/sellers/products")
 @RequiredArgsConstructor
 public class CatalogController {
 
     private final CatalogService catalogService;
 
-    @PostMapping("/{sellerId}/products")
-    public ResponseEntity<SellerProductResponse> listProduct(@PathVariable Long sellerId,
-            @Valid @RequestBody ListProductRequest request) {
-        SellerProductResponse response = catalogService.listProduct(sellerId, request);
+    @PostMapping
+    @PreAuthorize("hasRole('SELLER')")
+    public ResponseEntity<SellerProductResponse> listProduct( @Valid @RequestBody ListProductRequest request,
+        Principal principal
+    ) {
+        String userEmail = principal.getName();
+        SellerProductResponse response = catalogService.listProduct(userEmail, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 

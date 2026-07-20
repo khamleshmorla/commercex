@@ -11,4 +11,7 @@ import com.commercex.commercex.user.model.Seller;
 public interface SellerRepository extends JpaRepository<Seller, Long> {
 
     Optional<Seller> findByUserId(Long userId);
+
+    Optional<Seller> findByUserEmail(String email);
+
 }

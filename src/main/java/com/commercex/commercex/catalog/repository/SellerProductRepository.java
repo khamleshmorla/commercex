@@ -14,6 +14,8 @@ public interface SellerProductRepository extends JpaRepository<SellerProduct, Lo
 
     Optional<SellerProduct> findBySku(String sku);
 
+    Optional<SellerProduct> findBySellerIdAndSku(Long sellerId, String sku);
+
     List<SellerProduct> findBySellerId(Long sellerId);
 
     List<SellerProduct> findByProductIdAndStatusOrderByPriceAsc(Long productId, ListingStatus status);
